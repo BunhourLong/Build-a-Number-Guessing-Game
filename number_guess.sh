@@ -56,3 +56,13 @@ do
     break
   fi
 done
+
+# input ended before the number was guessed
+[[ -n $WON ]] || exit 1
+
+$PSQL -v name="$USERNAME" -v guesses="$NUMBER_OF_GUESSES" > /dev/null <<< "BEGIN;
+  INSERT INTO users (username) VALUES (:'name') ON CONFLICT (username) DO NOTHING;
+  INSERT INTO games (user_id, guesses) SELECT user_id, :guesses FROM users WHERE username = :'name';
+  COMMIT;" || echo "Could not save your game." >&2
+
+echo "You guessed it in $NUMBER_OF_GUESSES tries. The secret number was $SECRET_NUMBER. Nice job!"
